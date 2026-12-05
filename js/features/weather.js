@@ -114,7 +114,7 @@
     const end = D.length > 1 ? D[D.length - 1].end : new Date(dep.getTime() + (T.days ? T.days.totalDuration(s, sum) : sum.duration) * 1000);
     const btn = data.loading ? '<span class="calc"><i class="spin"></i>Prévision…</span>'
       : `<button class="mini" data-act="wxLoad">${T.icons('retry')}${data.sig ? (stale ? 'Mettre à jour' : 'Actualiser') : 'Voir la météo'}</button>`;
-    el.innerHTML = `<div class="sec-h"><h3>Météo au passage</h3>${btn}</div>
+    el.innerHTML = `<div class="sec-h"><h3>${T.icons('sun')}Météo au passage</h3>${btn}</div>
       <div class="dep"><label>${D.length > 1 ? 'Départ du jour 1' : 'Départ'} <input type="datetime-local" id="wx-dep" value="${toInput(dep)}"></label>
         <span class="muted small">Arrivée estimée ${end.toLocaleDateString('fr-FR', { weekday: 'short' })} ${hm(end)}</span></div>
       ${data.error ? `<p class="err">${U.esc(data.error)}</p>` : ''}

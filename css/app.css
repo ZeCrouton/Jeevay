@@ -208,6 +208,20 @@ button.chip:hover { border-color: var(--ink); }
 /* ---------- Sections V2 / V3 ---------- */
 .sec-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sec-h h3 { margin-bottom: 8px; }
+
+/* Sections du récapitulatif : bande de séparation pleine largeur + titres repérables */
+.panel-body > section:not(#summary):not(#profile):not(:empty) {
+  margin: 18px -16px 0; padding: 2px 16px 4px; border-top: 8px solid var(--bg);
+}
+.panel-body > section > h3, .panel-body > section > .sec-h h3 {
+  display: flex; align-items: center; gap: 8px; margin: 14px 0 10px;
+  font-size: 14px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink);
+}
+.panel-body > section > h3 > .ic, .panel-body > section > .sec-h h3 > .ic {
+  width: 26px; height: 26px; padding: 5px; border-radius: 8px; flex: none;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.panel-body > section .cnt { margin-left: 0; }
 .score { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 6px; color: var(--ink);
   background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 28%, transparent) var(--p), var(--panel-2) var(--p)); }
 .lsc { color: var(--accent); }

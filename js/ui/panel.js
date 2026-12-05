@@ -57,7 +57,7 @@ T.panel = (() => {
     const parts = A.GROUPS.map(g => ({ ...g, v: sum.comp[g.id] || 0 })).filter(g => g.v > sum.distance * 0.004);
     if (!parts.length) return '';
     const tot = parts.reduce((s, p) => s + p.v, 0);
-    return `<h3>Types de voies</h3>
+    return `<h3>${T.icons('road')}Types de voies</h3>
       <div class="bar">${parts.map(p => `<span style="width:${(p.v / tot * 100).toFixed(2)}%;background:${p.color}" title="${U.esc(p.label)}"></span>`).join('')}</div>
       <ul class="legend">${parts.map(p => `<li><i style="background:${p.color}"></i>${U.esc(p.label)}<b>${U.nf(p.v / tot * 100)} %</b><span>${U.fmtKm(p.v)}</span></li>`).join('')}</ul>`;
   }
@@ -67,7 +67,7 @@ T.panel = (() => {
     const n = sum.alerts.length;
     if (!n) return '';
     const shown = alertsOpen ? sum.alerts : sum.alerts.slice(0, 3);
-    return `<h3>Points d’attention <span class="cnt">${n}</span></h3><ul class="alerts">${shown.map(a =>
+    return `<h3>${T.icons('warn')}Points d’attention <span class="cnt">${n}</span></h3><ul class="alerts">${shown.map(a =>
       `<li><button class="alert alert-${a.lvl}" data-act="goto" data-d="${Math.round(a.d)}">${I(a.lvl === 'warn' ? 'warn' : 'info')}<span>${U.esc(a.text)}</span></button></li>`).join('')}</ul>
       ${n > 3 ? `<button class="more-btn${alertsOpen ? ' open' : ''}" data-act="alertsToggle" aria-expanded="${alertsOpen}">${alertsOpen ? 'Réduire' : `Voir les ${n - 3} autres`}${I('chev', 'sm')}</button>` : ''}`;
   }
@@ -92,7 +92,7 @@ T.panel = (() => {
       return `<div class="leg-meta">${chip}${st}</div>`;
     };
     // Une carte par trajet d'étape à étape : les points de passage n'y apparaissent pas
-    return `<h3>Tronçons</h3><ol class="legs">${X.groups(wps, state.legs.map((L, i) => i)).map(g => {
+    return `<h3>${T.icons('route')}Tronçons</h3><ol class="legs">${X.groups(wps, state.legs.map((L, i) => i)).map(g => {
       const i = g[0], end = g[g.length - 1] + 1;
       const status = ['error', 'pending'].find(x => g.some(j => state.legs[j].status === x)) || 'ok';
       return `<li class="leg leg-${status}">

@@ -1,5 +1,5 @@
 /* Service worker : l'application s'ouvre même hors connexion (la carte et les calculs, eux, ont besoin d'Internet). */
-const CACHE = 'jeevay-v1.20.0';
+const CACHE = 'jeevay-v1.21.0';
 const SHELL = [
   './',
   'index.html',

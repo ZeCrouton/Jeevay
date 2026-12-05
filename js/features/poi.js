@@ -148,7 +148,7 @@
     const status = data.loading ? '<span class="calc"><i class="spin"></i>Recherche…</span>'
       : data.error ? `<button class="mini" data-act="poiRetry">${I('retry')}Réessayer</button>` : '';
     const rows = list.slice(0, showAll ? 500 : 25);
-    el.innerHTML = `<div class="sec-h"><h3>Sur le parcours</h3>${status}</div>
+    el.innerHTML = `<div class="sec-h"><h3>${T.icons('gmaps')}Sur le parcours</h3>${status}</div>
       <div class="cats">${all.map(k => `<button class="cat${on.has(k) ? ' on' : ''}" data-act="poiCat" data-k="${k}" style="--c:${P.CATS[k].color}"><i></i>${P.CATS[k].label}${counts[k] ? `<b>${counts[k]}</b>` : ''}</button>`).join('')}</div>
       ${data.error ? `<p class="muted small">Lieux momentanément indisponibles.${data.why ? `<br><small>${U.esc(data.why)}</small>` : ''}</p>` : ''}
       ${!data.loading && !data.error && P.cached(data.key, [...on]) && !list.length ? `<p class="muted small">${P.covered(data.key) ? 'Aucun lieu de ces catégories près du parcours.' : 'Lieux disponibles en France uniquement pour le moment.'}</p>` : ''}

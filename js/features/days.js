@@ -177,7 +177,7 @@
     const a = document.activeElement;
     if (D.length > 1 && a && a.tagName === 'INPUT' && el.contains(a)) { skipped = true; return; }
     if (D.length < 2) { el.innerHTML = ''; return; }
-    el.innerHTML = `<div class="sec-h"><h3>Jours <span class="cnt">${D.length}</span></h3>${off.size ? `<button class="mini" data-act="dayAll">${I('eye', 'sm')}Tout afficher</button>` : ''}</div><ol class="days">${D.map(d => {
+    el.innerHTML = `<div class="sec-h"><h3>${I('cal')}Jours <span class="cnt">${D.length}</span></h3>${off.size ? `<button class="mini" data-act="dayAll">${I('eye', 'sm')}Tout afficher</button>` : ''}</div><ol class="days">${D.map(d => {
       const n = d.i < D.length - 1 ? sleepNear(d.i) : 0;
       const shown = !off.has(d.i);
       return `<li class="day${shown ? '' : ' day-off'}">
