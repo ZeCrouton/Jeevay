@@ -3,9 +3,53 @@
    un serveur à soi (Valhalla auto-hébergé, etc.), il suffit de changer les URL. */
 window.T = window.T || {};
 
+// Vue satellite : routes principales discrètes + noms (villes, routes, numéros, cours d'eau, sommets) par-dessus les photos.
+// Données OpenStreetMap (OpenFreeMap, gratuit, sans clé).
+function satLabels() {
+  const NAME = ['coalesce', ['get', 'name:fr'], ['get', 'name:latin'], ['get', 'name']];
+  const R = ['Noto Sans Regular'], B = ['Noto Sans Bold'], I = ['Noto Sans Italic'];
+  const txt = { 'text-color': '#fff', 'text-halo-color': 'rgba(0,0,0,.85)', 'text-halo-width': 1.6, 'text-halo-blur': 0.4 };
+  const z = (a, b, c, d) => ['interpolate', ['linear'], ['zoom'], a, b, c, d];
+  return [
+    { id: 'sat-roads-major', type: 'line', source: 'ofm', 'source-layer': 'transportation', minzoom: 6,
+      filter: ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], true, false],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': ['match', ['get', 'class'], 'motorway', '#7fb2ff', 'trunk', '#ff9b8f', '#ffd75e'], 'line-opacity': z(6, 0.35, 13, 0.55), 'line-width': z(6, 0.6, 14, 2.5) } },
+    { id: 'sat-roads-minor', type: 'line', source: 'ofm', 'source-layer': 'transportation', minzoom: 11,
+      filter: ['match', ['get', 'class'], ['secondary', 'tertiary'], true, false],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': '#fff6c4', 'line-opacity': 0.4, 'line-width': z(11, 0.5, 15, 2) } },
+    { id: 'sat-water-name', type: 'symbol', source: 'ofm', 'source-layer': 'waterway', minzoom: 12,
+      layout: { 'text-field': NAME, 'text-font': I, 'text-size': 12, 'symbol-placement': 'line', 'text-letter-spacing': 0.1 },
+      paint: { ...txt, 'text-color': '#cfe8ff' } },
+    { id: 'sat-road-name', type: 'symbol', source: 'ofm', 'source-layer': 'transportation_name', minzoom: 12,
+      layout: { 'text-field': NAME, 'text-font': R, 'text-size': z(12, 11, 16, 14), 'symbol-placement': 'line', 'text-max-angle': 30 },
+      paint: txt },
+    { id: 'sat-road-ref', type: 'symbol', source: 'ofm', 'source-layer': 'transportation_name', minzoom: 8,
+      filter: ['all', ['has', 'ref'], ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary'], true, false]],
+      layout: { 'text-field': ['get', 'ref'], 'text-font': B, 'text-size': 11, 'symbol-placement': 'line', 'symbol-spacing': 400, 'text-rotation-alignment': 'viewport' },
+      paint: { 'text-color': '#14161b', 'text-halo-color': ['match', ['get', 'class'], 'motorway', '#9ec5ff', 'trunk', '#ffb3aa', 'primary', '#ffb3aa', '#ffe27a'], 'text-halo-width': 3 } },
+    { id: 'sat-peak', type: 'symbol', source: 'ofm', 'source-layer': 'mountain_peak', minzoom: 11,
+      layout: { 'text-field': ['concat', '▲ ', NAME], 'text-font': R, 'text-size': 11, 'text-anchor': 'top' },
+      paint: { ...txt, 'text-color': '#ffe9c7' } },
+    { id: 'sat-place-small', type: 'symbol', source: 'ofm', 'source-layer': 'place', minzoom: 10,
+      filter: ['match', ['get', 'class'], ['village', 'hamlet', 'suburb', 'neighbourhood', 'locality'], true, false],
+      layout: { 'text-field': NAME, 'text-font': R, 'text-size': z(10, 11, 15, 14), 'text-max-width': 8 },
+      paint: txt },
+    { id: 'sat-place-town', type: 'symbol', source: 'ofm', 'source-layer': 'place', minzoom: 7,
+      filter: ['==', ['get', 'class'], 'town'],
+      layout: { 'text-field': NAME, 'text-font': B, 'text-size': z(7, 11, 13, 16), 'text-max-width': 8 },
+      paint: txt },
+    { id: 'sat-place-city', type: 'symbol', source: 'ofm', 'source-layer': 'place', minzoom: 4,
+      filter: ['==', ['get', 'class'], 'city'],
+      layout: { 'text-field': NAME, 'text-font': B, 'text-size': z(4, 12, 12, 20), 'text-max-width': 8 },
+      paint: txt }
+  ];
+}
+
 T.config = {
   appName: 'Jeevay',
-  version: '1.21.0',
+  version: '1.22.0',
   storagePrefix: 'trajecto.',
 
   map: {
@@ -17,8 +61,10 @@ T.config = {
         version: 8,
         sources: { sat: { type: 'raster', tileSize: 256, maxzoom: 19,
           tiles: ['https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}'],
-          attribution: 'Photos aériennes © <a href="https://geoservices.ign.fr" target="_blank">IGN</a> (Géoplateforme, Licence ouverte)' } },
-        layers: [{ id: 'sat', type: 'raster', source: 'sat' }]
+          attribution: 'Photos aériennes © <a href="https://geoservices.ign.fr" target="_blank">IGN</a> (Géoplateforme, Licence ouverte)' },
+          ofm: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
+        glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+        layers: [{ id: 'sat', type: 'raster', source: 'sat' }].concat(satLabels())
       } }
     ],
     center: [5.93, 43.13],
