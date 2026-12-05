@@ -181,7 +181,7 @@
       const n = d.i < D.length - 1 ? sleepNear(d.i) : 0;
       const shown = !off.has(d.i);
       return `<li class="day${shown ? '' : ' day-off'}">
-        <button class="day-h" data-act="dayFocus" data-i="${d.i}"><b>Jour ${d.i + 1}</b><span>${U.esc(label(s, d.from))}<i>→</i>${U.esc(label(s, d.to))}</span></button>
+        <button class="day-h" data-act="dayFocus" data-i="${d.i}"><b>${T.settings.get().colorBy === 'day' ? `<i class="day-dot" style="background:${T.config.dayColors[d.i % T.config.dayColors.length]}"></i>` : ''}Jour ${d.i + 1}</b><span>${U.esc(label(s, d.from))}<i>→</i>${U.esc(label(s, d.to))}</span></button>
         <div class="day-time">${dayTime(d)}</div>
         ${dayWx(d)}
         ${stopsIn(s, d).map(x => `<p class="day-stay">${I('cup', 'sm')} Pause : <b>${U.esc((x.w.stay && x.w.stay.name) || T.io.export.wpName(x.w, x.i, s.waypoints.length, s.waypoints))}</b> · ${x.w.pause} min</p>`).join('')}

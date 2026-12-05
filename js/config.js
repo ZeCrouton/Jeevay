@@ -5,7 +5,7 @@ window.T = window.T || {};
 
 T.config = {
   appName: 'Jeevay',
-  version: '1.19.1',
+  version: '1.20.0',
   storagePrefix: 'trajecto.',
 
   map: {
@@ -96,5 +96,7 @@ T.config = {
   },
 
   slopeColors: ['#2f9e44', '#f5c400', '#ff8a00', '#e03131', '#7a0b0b'],
+  // Couleurs des journées (parcours sur plusieurs jours, couleur par pente désactivée)
+  dayColors: ['#1c7ed6', '#e8590c', '#9c36b5', '#0ca678', '#d6336c', '#f59f00', '#1098ad', '#5c940d'],
   slopeLabels: ['< 3 %', '3–6 %', '6–9 %', '9–12 %', '> 12 %']
 };

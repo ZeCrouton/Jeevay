@@ -94,6 +94,8 @@ button { cursor: pointer; }
 .slope-legend i { width: 18px; height: 5px; border-radius: 3px; }
 .slope-legend i.sh { display: flex; width: 30px; height: 6px; overflow: hidden; }
 .slope-legend i.sh em { flex: 1; }
+.slope-legend small { opacity: .7; font-size: 11px; }
+.day-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
 
 /* ---------- Marqueurs ---------- */
 .wp {

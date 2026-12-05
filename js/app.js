@@ -320,7 +320,8 @@
   const render = () => { if (!raf) raf = requestAnimationFrame(doRender); };
 
   function legFeatures(s) {
-    const colorBy = T.settings.get().colorBy, feats = [];
+    const colorBy = T.settings.get().colorBy, feats = [], comb = A.combine(s);
+    const D0 = colorBy === 'day' && T.days ? T.days.days(s) : [], D = D0.length > 1 ? D0 : null;   // couleur par journée
     s.legs.forEach((L, i) => {
       if (L.status !== 'ok' || !L.coords) {
         feats.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [L.fromC, L.toC] }, properties: { leg: i, pending: true, error: L.status === 'error' } });
@@ -334,6 +335,21 @@
           while (j < Sm.length - 2 && Sm[j + 1].d < mid) j++;
           const cls = A.slopeClass(Sm[j].s);
           if (!cur || cur.cls !== cls) { cur = { cls, coords: [L.coords[k]] }; feats.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: cur.coords }, properties: { leg: i, color: T.config.slopeColors[cls] } }); }
+          cur.coords.push(L.coords[k + 1]);
+        }
+      } else if (D) {
+        // Parcours sur plusieurs jours : une couleur par journée, plus claire sur le plat, plus foncée dans les pentes raides
+        const c = U.cum(L.coords), Sm = L.samples || [], len = c[c.length - 1] || 1;
+        const la = comb.starts[i], lb = comb.starts[i + 1] ?? comb.total;
+        let q = 0, cur = null;
+        for (let k = 0; k < L.coords.length - 1; k++) {
+          const mid = (c[k] + c[k + 1]) / 2, gd = la + mid / len * (lb - la);
+          if (Sm.length > 1) while (q < Sm.length - 2 && Sm[q + 1].d < mid) q++;
+          const day = Math.max(0, D.findIndex(x => gd <= x.b)), cls = Sm.length > 1 ? A.slopeClass(Sm[q].s) : 2, key = day + ':' + cls;
+          if (!cur || cur.key !== key) {
+            cur = { key, coords: [L.coords[k]] };
+            feats.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: cur.coords }, properties: { leg: i, color: shade(dayColor(day), cls) } });
+          }
           cur.coords.push(L.coords[k + 1]);
         }
       } else {
@@ -380,6 +396,12 @@
     });
     return out;
   }
+
+  // Mode de couleur effectif : « day » retombe sur « road » si le parcours tient en une journée
+  const colorMode = s => { const c = T.settings.get().colorBy; return c === 'day' && !(T.days && T.days.days(s).length > 1) ? 'road' : c === 'slope' || c === 'day' ? c : 'road'; };
+
+  // Couleur de la journée k (palette qui boucle au-delà du nombre de couleurs)
+  const dayColor = k => { const P = T.config.dayColors; return P[k % P.length]; };
 
   // Éclaircit (plat) ou fonce (raide) une couleur
   const SHADE = [0.55, 0.28, 0, -0.3, -0.52];
@@ -433,12 +455,17 @@
       lk.setAttribute('aria-label', S.locked ? 'Déverrouiller le tracé' : 'Verrouiller le tracé');
       $('#app').classList.toggle('trace-locked', S.locked);
     }
-    $('#tool-slope').setAttribute('aria-pressed', String(T.settings.get().colorBy === 'slope'));
+    const cm = colorMode(s), tsl = $('#tool-slope'), cmLab = { road: 'Couleur : type de route', day: 'Couleur : une par jour', slope: 'Couleur : pente' }[cm];
+    tsl.setAttribute('aria-pressed', String(cm !== 'road'));
+    tsl.title = cmLab + ' — toucher pour changer'; tsl.setAttribute('aria-label', cmLab);
     $('#calc').hidden = !s.legs.some(l => l.status === 'pending');   // jauge : routes en cours de calcul
-    const lg = $('#slope-legend'), bySlope = T.settings.get().colorBy === 'slope';
-    lg.hidden = !(bySlope && A.combine(s).coords.length);   // légende affichée seulement quand la couleur par pente est active
+    const lg = $('#slope-legend'), bySlope = cm === 'slope';
+    const nDays = cm === 'day' ? T.days.days(s).length : 0;
+    lg.hidden = !(comb.coords.length && cm !== 'road');   // légende : couleur par pente ou par journée
     lg.innerHTML = bySlope
       ? '<b>Pente</b>' + T.config.slopeColors.map((c, k) => `<span><i style="background:${c}"></i>${T.config.slopeLabels[k]}</span>`).join('')
+      : nDays > 1
+      ? '<b>Jours</b>' + Array.from({ length: nDays }, (_, k) => `<span><i class="sh">${[0, 2, 4].map(c => `<em style="background:${shade(dayColor(k), c)}"></em>`).join('')}</i>Jour ${k + 1}</span>`).join('') + '<small>clair : plat · foncé : raide</small>'
       : '<b>Pente</b>' + [0, 2, 4].map(k => `<span><i class="sh">${['#1f5fbf', '#d7261e', '#f5c400'].map(c => `<em style="background:${shade(c, k)}"></em>`).join('')}</i>${['plat', 'moyenne', 'raide'][k / 2]}</span>`).join('');
     T.profile.set({ samples: comb.samples, total: comb.total, comb, marks: comb.starts, accent: accent() });
     T.hooks.render.forEach(f => { try { f(s, sum, comb); } catch (e) { console.warn(e); } });
@@ -812,7 +839,7 @@
     const rows = [
       ['Carte', [['undo', 'Annuler', 'Annule la dernière modification (Ctrl+Z).'], ['redo', 'Rétablir', 'Rétablit ce que vous venez d’annuler (Ctrl+Y).'],
         ['fit', 'Voir tout le parcours', 'Cadre la carte sur l’ensemble du tracé.'], ['append', 'Ajouter à la fin', 'Chaque clic ajoute un point au bout du parcours, même sur le tracé (utile pour un aller-retour).'],
-        ['slope', 'Pente', 'Colore le tracé selon la pente.'], ['layers', 'Fond de carte', 'Change l’aspect de la carte.'], ['locate', 'Me localiser', 'Centre la carte sur votre position et l’indique par un point bleu.'],
+        ['slope', 'Couleurs du tracé', 'Change la couleur du tracé : type de route, une couleur par jour (parcours sur plusieurs jours), ou pente.'], ['layers', 'Fond de carte', 'Change l’aspect de la carte.'], ['locate', 'Me localiser', 'Centre la carte sur votre position et l’indique par un point bleu.'],
         ['play', 'Parcourir le tracé', 'Un point se déplace sur le tracé du début à la fin : pause, reprise, vitesse, recommencer, ou faites glisser la barre.'], ['hash', 'Points du tracé', 'Chaque appui change l’affichage : points numérotés, points sans numéro, puis tracé seul (aucun point).'], ['lock', 'Verrouiller', 'Empêche toute modification du tracé par erreur.'], ['help', 'Aide', 'Affiche cette page.']]],
       ['Panneau du parcours', [['download', 'Importer', 'Ouvre un fichier GPX pour le charger sur la carte.'], ['link', 'Partager', 'Crée un lien vers votre parcours.'],
         ['upload', 'Exporter GPX', 'Enregistre le parcours en fichier GPX pour votre GPS ou votre montre.'], ['route', 'Point de passage', 'Touchez un point puis « Point de passage » : il impose la route sans être une étape.'], ['bed', 'Nuit', 'Touchez une étape puis « Nuit ici » : le parcours est découpé en journées (distance, durée et GPX par jour, hébergements autour de la nuit).'], ['more', 'Plus d’options', 'Mes parcours, boucle, road-book, inverser le sens, Google Maps, réglages, tout effacer.'], ['link', 'Retrouver mes parcours (code)', 'Crée un code personnel pour retrouver vos parcours enregistrés sur un autre appareil. Gardez-le secret : il donne accès à vos parcours.']]]
@@ -892,7 +919,11 @@
         break;
       }
       case 'slope': {
-        T.settings.set({ colorBy: T.settings.get().colorBy === 'slope' ? 'road' : 'slope' });
+        // Routes → Jours (si plusieurs jours) → Pente → Routes
+        const cm = colorMode(st()), nd = T.days && T.days.days(st()).length > 1;
+        const next = cm === 'road' ? (nd ? 'day' : 'slope') : cm === 'day' ? 'slope' : 'road';
+        T.settings.set({ colorBy: next });
+        UI.toast({ road: 'Couleur selon le type de route', day: 'Une couleur par jour (foncée dans les pentes)', slope: 'Couleur selon la pente' }[next]);
         render();
         break;
       }
