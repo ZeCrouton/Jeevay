@@ -49,7 +49,7 @@ function satLabels() {
 
 T.config = {
   appName: 'Jeevay',
-  version: '1.24.0',
+  version: '1.23.1',
   storagePrefix: 'trajecto.',
 
   map: {
