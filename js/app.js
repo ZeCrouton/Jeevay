@@ -658,8 +658,21 @@
     });
   }
 
+  // Partage de fichiers .gpx possible ? (Safari iPhone oui ; Chrome Android refuse ce type de fichier)
+  function gpxFile(name, txt) { const f = new File([txt], name, { type: 'application/gpx+xml' }); f._txt = txt; return f; }
+  function canShareGpx() {
+    try { return !!(navigator.canShare && navigator.canShare({ files: [gpxFile('t.gpx', '<gpx/>')] })); } catch (e) { return false; }
+  }
   function exportDialog() {
     const s = st();
+    const read = root => {
+      const k = root.querySelector('input[name="ex-k"]:checked').value;
+      return {
+        opts: k === 'lr' ? { rte: true } : { trk: k !== 'rte', rte: k !== 'trk', wpt: $('#ex-wpt', root).checked },
+        base: T.io.export.safeName($('#ex-name', root).value) || 'parcours',
+        perDay: nd > 1 && $('#ex-days', root) && $('#ex-days', root).checked
+      };
+    };
     if (!A.combine(s).coords.length) { UI.toast('Rien à exporter pour le moment', 'error'); return; }
     if (s.legs.some(l => l.status === 'pending')) UI.toast('Des tronçons sont encore en calcul : ils ne seront pas inclus');
     const D = T.days ? T.days.days(s) : [], nd = D.length;
@@ -675,12 +688,22 @@
         <label class="chk"><input type="checkbox" id="ex-wpt" checked> Inclure les étapes comme points d’intérêt</label>
         ${nd > 1 ? `<label class="chk"><input type="checkbox" id="ex-days"> Un fichier par jour (${nd} fichiers)</label>` : ''}
         <p class="muted small">Autre option : <button type="button" class="mini" data-act="openGmaps">Ouvrir dans Google Maps</button> (approximatif, Google recalcule à sa façon).</p>`,
-      actions: [{ label: 'Annuler' }, {
+      actions: [{ label: 'Annuler' }, ...(canShareGpx() ? [{
+        // Menu de partage du téléphone : l'utilisateur choisit Liberty Rider, Garmin Connect… qui importe le fichier
+        label: 'Envoyer vers une app', onClick: root => {
+          const { opts, base, perDay } = read(root);
+          const files = perDay
+            ? D.map((d, j) => gpxFile(`${base}-jour-${j + 1}.gpx`, T.io.export.gpx(st(), { ...opts, range: [d.a, d.b], title: `${st().name || 'Parcours'} - jour ${j + 1}` })))
+            : [gpxFile(base + '.gpx', T.io.export.gpx(st(), opts))];
+          navigator.share({ files, title: st().name || 'Parcours Jeevay' }).catch(e => {
+            if (e && e.name === 'AbortError') return;
+            UI.toast('Envoi impossible : téléchargement du GPX à la place', 'error');
+            files.forEach((f, j) => setTimeout(() => T.io.export.download(f.name, f._txt, 'application/gpx+xml'), j * 700));
+          });
+        }
+      }] : []), {
         label: 'Télécharger le GPX', primary: true, onClick: root => {
-          const k = root.querySelector('input[name="ex-k"]:checked').value;
-          const opts = k === 'lr' ? { rte: true } : { trk: k !== 'rte', rte: k !== 'trk', wpt: $('#ex-wpt', root).checked };
-          const base = T.io.export.safeName($('#ex-name', root).value) || 'parcours';
-          const perDay = nd > 1 && $('#ex-days', root) && $('#ex-days', root).checked;
+          const { opts, base, perDay } = read(root);
           if (!perDay) {
             T.io.export.download(base + '.gpx', T.io.export.gpx(st(), opts), 'application/gpx+xml');
             UI.toast('GPX téléchargé : ' + base + '.gpx');

@@ -291,7 +291,7 @@ button.chip:hover { border-color: var(--ink); }
 .dlg header { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 4px 20px; }
 .dlg h2 { margin: 0; font-size: 21px; letter-spacing: -.01em; }
 .dlg-body { padding: 8px 20px 12px; overflow: auto; display: grid; gap: 12px; }
-.dlg footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px 18px; border-top: 1px solid var(--line); }
+.dlg footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 12px 20px 18px; border-top: 1px solid var(--line); }
 .muted { color: var(--muted); margin: 0; }
 .small { font-size: 14px; }
 .muted a { color: var(--ink); }
