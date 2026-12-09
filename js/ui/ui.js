@@ -14,6 +14,30 @@ T.ui = (() => {
     setTimeout(() => { el.classList.remove('in'); setTimeout(() => el.remove(), 300); }, ms);
   }
 
+  // Bandeau « tracé verrouillé » : bien visible, avec bouton pour déverrouiller.
+  // Un seul à la fois : s'il est déjà affiché, il tremble et sa durée repart.
+  let lockEl = null, lockTimer = 0;
+  function closeLockAlert() {
+    clearTimeout(lockTimer);
+    const el = lockEl; lockEl = null;
+    if (el) { el.classList.remove('in'); setTimeout(() => el.remove(), 300); }
+  }
+  function lockAlert(onUnlock) {
+    if (!lockEl) {
+      lockEl = document.createElement('div');
+      lockEl.className = 'toast toast-lock';
+      lockEl.setAttribute('role', 'alert');
+      lockEl.innerHTML = `<span class="tl-ico">${I('lock')}</span><span class="tl-txt"><b>Tracé verrouillé</b><small>Action impossible tant que le cadenas est fermé.</small></span><button type="button" class="tl-btn">${I('unlock')}Déverrouiller</button>`;
+      lockEl.querySelector('.tl-btn').onclick = () => { closeLockAlert(); onUnlock(); };
+      $('#toasts').appendChild(lockEl);
+      requestAnimationFrame(() => lockEl && lockEl.classList.add('in'));
+    } else {
+      lockEl.classList.remove('shake'); void lockEl.offsetWidth; lockEl.classList.add('shake');
+    }
+    clearTimeout(lockTimer);
+    lockTimer = setTimeout(closeLockAlert, 4000);
+  }
+
   let openDlg = null;
   function modal({ title, body, actions = [], wide = false, onClose }) {
     close();
@@ -89,5 +113,5 @@ T.ui = (() => {
     return true;
   }
 
-  return { toast, modal, close, roadChooser, closeChooser, $ };
+  return { toast, lockAlert, closeLockAlert, modal, close, roadChooser, closeChooser, $ };
 })();

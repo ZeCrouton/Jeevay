@@ -10,11 +10,14 @@
   const accent = () => { const c = T.settings.get().accent; return /^#[0-9a-f]{6}$/i.test(c || '') ? c : T.config.modes[st().mode].accent; };
 
   // ---------- Actions sur le parcours ----------
-  let appendMode = false, lockToast = 0;
-  // Tracé verrouillé : refuse la modification et le dit (au plus une fois toutes les 1,5 s)
+  let appendMode = false;
+  // Tracé verrouillé : refuse la modification, affiche un bandeau clair et fait vibrer le cadenas
   function guard() {
     if (!S.locked) return false;
-    if (Date.now() - lockToast > 1500) { lockToast = Date.now(); UI.toast('Tracé verrouillé : touche le cadenas pour le modifier', 'info', 2200); }
+    UI.lockAlert(() => $('#tool-lock').click());
+    const lk = $('#tool-lock');
+    clearTimeout(guard.t); lk.classList.remove('nudge'); void lk.offsetWidth; lk.classList.add('nudge'); guard.t = setTimeout(() => lk.classList.remove('nudge'), 1500);
+    if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
     return true;
   }
   // Refuse un point posé dans la mer ou un plan d'eau
@@ -890,7 +893,8 @@
         T.settings.set({ locked: !S.locked });
         S.setLocked(!S.locked);
         M.closePopup(); UI.closeChooser();
-        UI.toast(S.locked ? 'Tracé verrouillé' : 'Tracé déverrouillé', 'info', 1800);
+        UI.closeLockAlert();
+        UI.toast(S.locked ? 'Tracé verrouillé : plus aucune modification possible' : 'Tracé déverrouillé : tu peux modifier', 'info', 2000);
         break;
       }
       case 'undo': S.undo(); break;
