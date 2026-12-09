@@ -12,12 +12,13 @@
   // ---------- Actions sur le parcours ----------
   let appendMode = false;
   // Tracé verrouillé : refuse la modification, affiche un bandeau clair et fait vibrer le cadenas
-  function guard() {
+  // soft = simple tap sur la carte : pas de bandeau ni vibration (on explore la carte), seul le cadenas clignote
+  function guard(soft) {
     if (!S.locked) return false;
-    UI.lockAlert(() => $('#tool-lock').click());
     const lk = $('#tool-lock');
+    if (!soft) UI.lockAlert(() => lk.click());
     clearTimeout(guard.t); lk.classList.remove('nudge'); void lk.offsetWidth; lk.classList.add('nudge'); guard.t = setTimeout(() => lk.classList.remove('nudge'), 1500);
-    if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
+    if (!soft && navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
     return true;
   }
   // Refuse un point posé dans la mer ou un plan d'eau
@@ -26,8 +27,8 @@
     UI.toast('Point dans l’eau : choisissez un endroit sur la terre ferme', 'error', 2500);
     return true;
   }
-  function addPoint(c) {
-    if (guard() || inWater(c)) return;
+  function addPoint(c, fromMap) {
+    if (guard(fromMap) || inWater(c)) return;
     UI.closeChooser();
     const snap = T.settings.get().snapMain && st().mode !== 'run';
     let id;
@@ -1069,7 +1070,7 @@
     M.init('map', {
       appendMode: () => appendMode,
       isLocked: () => S.locked,
-      mapClick: c => { M.closePopup(); addPoint(c); },
+      mapClick: c => { M.closePopup(); addPoint(c, true); },
       legClick: (i, c) => { UI.closeChooser(); legPopup(i, c); },
       wpClick: id => { UI.closeChooser(); wpPopup(id); },
       wpMove: (id, c) => movePoint(id, c),
